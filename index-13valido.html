@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#d71920">
+<title>Lanchonete Sousa — Pedidos</title>
+<style>
+:root{--red:#e51d2a;--black:#080808;--green:#16a34a}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f3f3f3;color:#171717}
+header{background:linear-gradient(145deg,#050505,#171717);color:#fff;padding:22px 14px;position:sticky;top:0;z-index:20;text-align:center;box-shadow:0 3px 18px #0004}
+.logoText{font-size:28px;font-weight:1000;letter-spacing:1px;margin-bottom:8px}.badge{display:inline-block;background:var(--red);padding:7px 12px;border-radius:999px;font-weight:800;font-size:13px}
+.wrap{max-width:1100px;margin:auto;padding:16px 12px 110px}.search{width:100%;padding:14px 16px;border:2px solid #ddd;border-radius:14px;font-size:16px;outline:none}
+.search:focus{border-color:var(--red)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.card{background:#fff;border-radius:18px;padding:14px;box-shadow:0 3px 12px #00000010;border:1px solid #eee}.card h3{margin:0 0 7px;font-size:17px}
+.price{font-size:19px;font-weight:900;color:var(--red)}.add,.send{background:var(--red);color:#fff;border:0;border-radius:12px;padding:11px;font-weight:900;cursor:pointer}
+.add{width:100%;margin-top:12px}.panel{background:#fff;border-radius:20px;padding:18px;margin-top:18px;box-shadow:0 3px 14px #00000012}
+.panel h2{margin:0 0 14px}.item{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:10px 0}
+.qty{display:flex;align-items:center;gap:7px}.qty button{width:30px;height:30px;border:0;border-radius:9px;background:#eee;font-weight:900}
+.remove{background:transparent;border:0;color:#c00;font-size:18px}.total{font-size:22px;font-weight:900;text-align:right;padding:12px 0}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px}.full{grid-column:1/-1}
+label{font-weight:800;font-size:14px}input,textarea{padding:12px;border:1px solid #ccc;border-radius:12px;font:inherit}textarea{min-height:75px}
+.pay{display:flex;gap:10px;flex-wrap:wrap}.pay label{background:#f5f5f5;padding:10px 13px;border-radius:12px;cursor:pointer}.change{display:none;margin-top:10px}
+.send{width:100%;padding:15px;font-size:17px;margin-top:14px}.qrbox{text-align:center;background:#fafafa;border-radius:16px;padding:14px;margin-top:16px}
+.qrbox img{width:190px;max-width:65vw;border-radius:10px}.whatsapp{display:block;text-align:center;background:var(--green);color:#fff;text-decoration:none;padding:14px;border-radius:13px;font-weight:900;margin-top:12px}
+.cartbar{position:fixed;left:10px;right:10px;bottom:10px;z-index:30;background:#111;color:#fff;border-radius:18px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 7px 30px #0005}
+.cartbar button{background:var(--red);color:#fff;border:0;border-radius:12px;padding:11px 15px;font-weight:900}footer{text-align:center;color:#777;padding:20px}
+@media(max-width:650px){.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.grid{grid-template-columns:1fr 1fr}.card{padding:11px}.card h3{font-size:15px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="logoText">LANCHONETE SOUSA</div><div class="badge">🍔 Faça seu pedido online</div></header>
+<main class="wrap">
+<input id="search" class="search" placeholder="🔎 Procurar produto..." oninput="renderProducts()">
+<div id="products" class="grid"></div>
+<section id="orderPanel" class="panel">
+<h2>🛒 Seu pedido</h2><div id="cart"></div>
+<div class="total">Total: R$ <span id="total">0,00</span></div>
+<div class="formgrid">
+<div class="field"><label>Nome</label><input id="name" placeholder="Seu nome"></div>
+<div class="field"><label>Número da residência</label><input id="number" placeholder="Nº"></div>
+<div class="field full"><label>Endereço</label><input id="address" placeholder="Rua, bairro..."></div>
+<div class="field full"><label>Observação</label><textarea id="note" placeholder="Ponto de referência, observações..."></textarea></div>
+<div class="field full"><label>Pagamento</label>
+<div class="pay">
+<label><input type="radio" name="payment" value="PIX" checked onchange="toggleChange()"> PIX</label>
+<label><input type="radio" name="payment" value="DINHEIRO" onchange="toggleChange()"> Dinheiro</label>
+</div>
+<div id="changeBox" class="change"><label>Troco para quanto?</label><input id="change" type="number" min="0" step="0.01" placeholder="R$ 0,00"></div>
+</div></div>
+<button class="send" onclick="sendOrder()">📲 Enviar pedido pelo WhatsApp</button>
+<div class="qrbox"><strong>📱 WhatsApp: (99) 98443-6720</strong><p>Escaneie o QR Code:</p>
+<img id="qr" alt="QR Code WhatsApp"><a class="whatsapp" href="https://wa.me/5599984436720" target="_blank">Abrir WhatsApp</a></div>
+</section></main>
+<div class="cartbar"><div><b>🛒</b> <span id="count">0</span> item(ns) — R$ <span id="barTotal">0,00</span></div>
+<button onclick="document.getElementById('orderPanel').scrollIntoView({behavior:'smooth'})">Ver pedido</button></div>
+<footer>© Lanchonete Sousa — Pedido online</footer>
+<script>
+const products=[["Caldo de ovos",12],["Panelada porção com arroz",25],["Panelada porção pura",20],["Misto completo",8],["Misto com frango",10],["Misto simples",6],["Cuscuz completo",15],["Tapioca completo",15],["Vitamina de cupuaçu",10],["Vitamina de abacate",8],["Vitamina de acerola",4],["Lasanha fatias",12],["Sorvete no copo 100ml",3],["Bolo tapioca fatia",3],["Bolo milho fatia",3],["Bolo de leite fatia",3],["Bolo mesclado fatia",3],["Bolo trigo fatia",3],["Bolo de chocolate fatia",3]];
+const cart={};
+function money(v){return v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function renderProducts(){
+ const q=document.getElementById('search').value.toLowerCase().trim(),box=document.getElementById('products'); box.innerHTML='';
+ products.filter(p=>p[0].toLowerCase().includes(q)).forEach(([name,price])=>{
+  const d=document.createElement('div');d.className='card';
+  const title=document.createElement('h3');title.textContent=name;
+  const pr=document.createElement('div');pr.className='price';pr.textContent='R$ '+money(price);
+  const b=document.createElement('button');b.className='add';b.textContent='+ Adicionar';b.onclick=()=>addItem(name,price);
+  d.append(title,pr,b);box.appendChild(d);
+ });
+}
+function addItem(name,price){if(!cart[name])cart[name]={price,qty:0};cart[name].qty++;renderCart()}
+function changeQty(name,delta){if(!cart[name])return;cart[name].qty+=delta;if(cart[name].qty<=0)delete cart[name];renderCart()}
+function renderCart(){
+ const box=document.getElementById('cart');box.innerHTML='';let total=0,count=0;
+ Object.entries(cart).forEach(([name,v])=>{
+  total+=v.price*v.qty;count+=v.qty;const d=document.createElement('div');d.className='item';
+  const info=document.createElement('div');info.innerHTML='<b>'+name+'</b><br>R$ '+money(v.price)+' cada';
+  const q=document.createElement('div');q.className='qty';
+  const minus=document.createElement('button');minus.textContent='−';minus.onclick=()=>changeQty(name,-1);
+  const num=document.createElement('b');num.textContent=v.qty;
+  const plus=document.createElement('button');plus.textContent='+';plus.onclick=()=>changeQty(name,1);
+  q.append(minus,num,plus);const rem=document.createElement('button');rem.className='remove';rem.textContent='✕';rem.onclick=()=>changeQty(name,-v.qty);
+  d.append(info,q,rem);box.appendChild(d);
+ });
+ document.getElementById('total').textContent=money(total);document.getElementById('barTotal').textContent=money(total);document.getElementById('count').textContent=count;
+}
+function toggleChange(){document.getElementById('changeBox').style.display=document.querySelector('input[name="payment"]:checked').value==='DINHEIRO'?'block':'none'}
+function sendOrder(){
+ const entries=Object.entries(cart);if(!entries.length){alert('Adicione pelo menos um produto.');return}
+ const name=document.getElementById('name').value.trim(),address=document.getElementById('address').value.trim(),number=document.getElementById('number').value.trim(),note=document.getElementById('note').value.trim();
+ if(!name||!address||!number){alert('Preencha nome, endereço e número da residência.');return}
+ let total=0,lines=[];entries.forEach(([n,v])=>{let s=v.price*v.qty;total+=s;lines.push('• '+n+' — '+v.qty+' x R$ '+money(v.price)+' = R$ '+money(s))});
+ const payment=document.querySelector('input[name="payment"]:checked').value;
+ let msg='*NOVO PEDIDO — LANCHONETE SOUSA*\\n\\n'+lines.join('\\n')+'\\n\\n*Total: R$ '+money(total)+'*\\n\\n*Cliente:* '+name+'\\n*Endereço:* '+address+', nº '+number+'\\n*Pagamento:* '+payment;
+ if(payment==='DINHEIRO'){const c=parseFloat(document.getElementById('change').value||0);if(c>0)msg+='\\n*Troco para:* R$ '+money(c)}
+ if(note)msg+='\\n*Observação:* '+note;
+ window.open('https://wa.me/5599984436720?text='+encodeURIComponent(msg),'_blank');
+}
+document.getElementById('qr').src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent('https://wa.me/5599984436720');
+renderProducts();renderCart();
+</script>
+</body>
+</html>
